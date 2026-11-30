@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { Text } from 'react-native';
-import { exerciseTip, movementOf, movements } from '@/data/catalog';
-import type { Exercise } from '@/data/types';
-import { useFitnessity } from '@/state/fitnessity';
-import { alternatives } from '@/state/workout';
-import { Button, Dialog, Panel, Select, s } from './ui';
+import { useState } from "react";
+import { Text } from "react-native";
+import { exerciseTip, movementOf, movements } from "@/data/catalog";
+import type { Exercise } from "@/data/types";
+import { useFitnessity } from "@/state/fitnessity";
+import { useLanguage } from "@/state/language";
+import { alternatives } from "@/state/workout";
+import { Button, Dialog, Panel, Select, s } from "./ui";
 
 export function Alternatives({
   exercise,
@@ -16,37 +17,50 @@ export function Alternatives({
   onChoose?: (ex: Exercise) => void;
 }) {
   const { state } = useFitnessity();
-  const [equipment, setEquipment] = useState('');
+  const { t, label } = useLanguage();
+  const [equipment, setEquipment] = useState("");
   const options = alternatives(state, exercise);
   return (
-    <Dialog title={`Alternatief voor ${exercise.name}`} onClose={onClose}>
-      <Text style={s.eyebrow}>JOUW TRAINING. JOUW KEUZE.</Text>
+    <Dialog
+      title={`${t("Alternatief voor", "Alternative to")} ${exercise.name}`}
+      onClose={onClose}
+    >
+      <Text style={s.eyebrow}>
+        {t("JOUW TRAINING. JOUW KEUZE.", "YOUR TRAINING. YOUR CHOICE.")}
+      </Text>
       <Text style={s.muted}>
-        Kies een vergelijkbare beweging die bij je past.
+        {t(
+          "Kies een vergelijkbare beweging die bij je past.",
+          "Choose a similar movement that suits you.",
+        )}
       </Text>
       <Select
-        label="Filter op materiaal"
+        label={t("Filter op materiaal", "Filter by equipment")}
         value={equipment}
         onChange={setEquipment}
         options={[
-          { value: '', label: 'Alle materialen' },
-          ...new Set(options.map((ex) => ex.equipment)),
+          { value: "", label: t("Alle materialen", "All equipment") },
+          ...[...new Set(options.map((ex) => ex.equipment))].map((value) => ({
+            value,
+            label: label(value),
+          })),
         ]}
       />
       {options
         .filter((ex) => !equipment || ex.equipment === equipment)
         .map((ex) => (
-          <Panel key={ex.id} style={{ backgroundColor: '#121914' }}>
+          <Panel key={ex.id} style={{ backgroundColor: "#121914" }}>
             <Text style={s.eyebrow}>
               {movementOf(ex) === movementOf(exercise)
-                ? 'VERGELIJKBARE BEWEGING'
-                : 'ZELFDE SPIERGROEP'}
+                ? t("VERGELIJKBARE BEWEGING", "SIMILAR MOVEMENT")
+                : t("ZELFDE SPIERGROEP", "SAME MUSCLE GROUP")}
             </Text>
             <Text style={s.h3}>{ex.name}</Text>
             <Text style={s.muted}>
-              {ex.equipment} · {movements[movementOf(ex)]?.label}
+              {label(ex.equipment)} ·{" "}
+              {label(movements[movementOf(ex)]?.label || "")}
             </Text>
-            <Text style={s.small}>{exerciseTip(ex)}</Text>
+            <Text style={s.small}>{label(exerciseTip(ex))}</Text>
             {onChoose && (
               <Button
                 onPress={() => {
@@ -54,7 +68,7 @@ export function Alternatives({
                   onClose();
                 }}
               >
-                Kies deze oefening
+                {t("Kies deze oefening", "Choose this exercise")}
               </Button>
             )}
           </Panel>
@@ -62,13 +76,17 @@ export function Alternatives({
       {!options.filter((ex) => !equipment || ex.equipment === equipment)
         .length && (
         <Text style={s.muted}>
-          Geen passende alternatieven. Probeer een ander materiaal of pas je
-          voorkeuren aan.
+          {t(
+            "Geen passende alternatieven. Probeer een ander materiaal of pas je voorkeuren aan.",
+            "No matching alternatives. Try different equipment or update your preferences.",
+          )}
         </Text>
       )}
       <Text style={s.small}>
-        Kies een uitvoering en gewicht die bij je passen. Aantallen en rust
-        worden aangepast aan je nieuwe oefening.
+        {t(
+          "Kies een uitvoering en gewicht die bij je passen. Aantallen en rust worden aangepast aan je nieuwe oefening.",
+          "Choose a variation and weight that suit you. Repetitions and rest adapt to your new exercise.",
+        )}
       </Text>
     </Dialog>
   );

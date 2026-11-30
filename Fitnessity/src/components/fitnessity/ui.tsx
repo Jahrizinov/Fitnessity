@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { router } from 'expo-router';
+import { useState, type ReactNode } from "react";
+import { router } from "expo-router";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -13,19 +13,20 @@ import {
   type TextInputProps,
   type ViewStyle,
   type StyleProp,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { SvgXml } from 'react-native-svg';
-import { useFitnessity } from '@/state/fitnessity';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { SvgXml } from "react-native-svg";
+import { useFitnessity } from "@/state/fitnessity";
+import { useLanguage } from "@/state/language";
 
 export const C = {
-  bg: '#101211',
-  sidebar: '#141715',
-  card: '#1c201e',
-  edge: '#343b36',
-  text: '#f5f7f3',
-  muted: '#a8b0aa',
-  lime: '#c3ff4d',
+  bg: "#101211",
+  sidebar: "#141715",
+  card: "#1c201e",
+  edge: "#343b36",
+  text: "#f5f7f3",
+  muted: "#a8b0aa",
+  lime: "#c3ff4d",
 };
 const paths = {
   home: '<path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/>',
@@ -70,14 +71,14 @@ export const s = StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 28,
     gap: 24,
-    width: '100%',
+    width: "100%",
     maxWidth: 1384,
-    alignSelf: 'center',
+    alignSelf: "center",
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     gap: 12,
     marginBottom: 0,
   },
@@ -85,27 +86,27 @@ export const s = StyleSheet.create({
     color: C.lime,
     fontSize: 11.2,
     letterSpacing: 2,
-    fontWeight: '800',
+    fontWeight: "800",
     lineHeight: 17,
   },
   pageTitle: {
     color: C.text,
     fontSize: 24,
     lineHeight: 31,
-    fontWeight: '700',
+    fontWeight: "700",
     marginTop: 4,
   },
   avatar: {
     width: 43,
     height: 43,
     borderRadius: 24,
-    backgroundColor: '#344631',
+    backgroundColor: "#344631",
     borderWidth: 1,
-    borderColor: '#66804d',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "#66804d",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  avatarText: { fontSize: 16, color: C.lime, fontWeight: '900' },
+  avatarText: { fontSize: 16, color: C.lime, fontWeight: "900" },
   panel: {
     backgroundColor: C.card,
     borderWidth: 1,
@@ -114,25 +115,25 @@ export const s = StyleSheet.create({
     padding: 17,
     gap: 14,
   },
-  title: { color: C.text, fontSize: 22, fontWeight: '800', lineHeight: 28 },
-  h3: { color: C.text, fontSize: 20, fontWeight: '700', lineHeight: 26 },
+  title: { color: C.text, fontSize: 22, fontWeight: "800", lineHeight: 28 },
+  h3: { color: C.text, fontSize: 20, fontWeight: "700", lineHeight: 26 },
   body: { color: C.text, fontSize: 16, lineHeight: 24 },
   muted: { color: C.muted, fontSize: 14, lineHeight: 22 },
   small: { color: C.muted, fontSize: 12, lineHeight: 19 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: 10 },
   wrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
-    alignItems: 'center',
+    alignItems: "center",
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
   stat: {
     flexGrow: 1,
-    flexBasis: '45%',
+    flexBasis: "45%",
     minWidth: 120,
     minHeight: 140,
-    justifyContent: 'center',
+    justifyContent: "center",
     gap: 4,
   },
   statLabel: { color: C.muted, fontSize: 13.1, lineHeight: 20 },
@@ -140,9 +141,9 @@ export const s = StyleSheet.create({
     color: C.lime,
     fontSize: 30,
     lineHeight: 39,
-    fontWeight: '900',
+    fontWeight: "900",
     letterSpacing: -1.4,
-    fontVariant: ['tabular-nums'],
+    fontVariant: ["tabular-nums"],
   },
   statGoal: { fontSize: 20, letterSpacing: -0.6, paddingVertical: 5 },
   button: {
@@ -153,32 +154,32 @@ export const s = StyleSheet.create({
     backgroundColor: C.lime,
     borderWidth: 1,
     borderColor: C.lime,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 8,
   },
-  soft: { backgroundColor: '#282e29', borderColor: '#485349' },
-  selected: { backgroundColor: '#415b37', borderColor: '#89aa6a' },
-  danger: { backgroundColor: 'transparent', borderColor: '#a64b50' },
+  soft: { backgroundColor: "#282e29", borderColor: "#485349" },
+  selected: { backgroundColor: "#415b37", borderColor: "#89aa6a" },
+  danger: { backgroundColor: "transparent", borderColor: "#a64b50" },
   buttonText: {
-    color: '#132012',
+    color: "#132012",
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: "800",
     lineHeight: 21,
-    textAlign: 'center',
+    textAlign: "center",
   },
-  softText: { color: '#e8f3e2', fontWeight: '600' },
+  softText: { color: "#e8f3e2", fontWeight: "600" },
   selectedText: { color: C.lime },
-  dangerText: { color: '#ed9a9c' },
+  dangerText: { color: "#ed9a9c" },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.78 },
   field: { gap: 7, flexShrink: 1 },
-  label: { color: '#dce6dc', fontSize: 14, fontWeight: '600' },
+  label: { color: "#dce6dc", fontSize: 14, fontWeight: "600" },
   input: {
-    backgroundColor: '#141b16',
+    backgroundColor: "#141b16",
     borderWidth: 1,
-    borderColor: '#4a594a',
+    borderColor: "#4a594a",
     borderRadius: 6,
     color: C.text,
     minHeight: 46,
@@ -188,69 +189,69 @@ export const s = StyleSheet.create({
   },
   inputFocused: { borderColor: C.lime },
   select: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 6,
   },
   chip: {
     borderWidth: 1,
-    borderColor: '#485349',
+    borderColor: "#485349",
     borderRadius: 6,
     minHeight: 42,
     paddingHorizontal: 12,
     paddingVertical: 9,
-    backgroundColor: '#20271f',
-    justifyContent: 'center',
+    backgroundColor: "#20271f",
+    justifyContent: "center",
   },
-  chipSelected: { borderColor: C.lime, backgroundColor: '#c3ff4d14' },
-  chipText: { color: '#c4ccbf', fontSize: 12, fontWeight: '600' },
+  chipSelected: { borderColor: C.lime, backgroundColor: "#c3ff4d14" },
+  chipText: { color: "#c4ccbf", fontSize: 12, fontWeight: "600" },
   tag: {
-    backgroundColor: '#32412f',
+    backgroundColor: "#32412f",
     borderRadius: 100,
     paddingVertical: 4,
     paddingHorizontal: 10,
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
   },
-  tagText: { color: '#c4e2b4', fontSize: 11.4, fontWeight: '700' },
+  tagText: { color: "#c4e2b4", fontSize: 11.4, fontWeight: "700" },
   separator: { borderTopWidth: 1, borderColor: C.edge, paddingTop: 14 },
   listLine: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     gap: 12,
     paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: '#324034',
+    borderBottomColor: "#324034",
   },
   recommendation: {
-    backgroundColor: '#141d14',
-    borderColor: '#40503d',
+    backgroundColor: "#141d14",
+    borderColor: "#40503d",
     padding: 15,
   },
   bar: {
     height: 7,
-    backgroundColor: '#344136',
-    overflow: 'hidden',
+    backgroundColor: "#344136",
+    overflow: "hidden",
     borderRadius: 2,
   },
-  barFill: { height: '100%', backgroundColor: C.lime },
+  barFill: { height: "100%", backgroundColor: C.lime },
   backdrop: {
     flex: 1,
-    backgroundColor: '#050805dd',
-    justifyContent: 'center',
+    backgroundColor: "#050805dd",
+    justifyContent: "center",
     padding: 16,
   },
   dialog: {
-    backgroundColor: '#1b211c',
+    backgroundColor: "#1b211c",
     borderWidth: 1,
-    borderColor: '#5e734b',
+    borderColor: "#5e734b",
     borderRadius: 12,
     padding: 20,
-    width: '100%',
+    width: "100%",
     maxWidth: 730,
-    maxHeight: '90%',
-    alignSelf: 'center',
+    maxHeight: "90%",
+    alignSelf: "center",
     gap: 18,
   },
   close: {
@@ -258,30 +259,33 @@ export const s = StyleSheet.create({
     minHeight: 42,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#56634e',
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: "#56634e",
+    justifyContent: "center",
+    alignItems: "center",
   },
 });
 
 export function Header({ title }: { title: string }) {
   const { state } = useFitnessity();
+  const { t } = useLanguage();
   return (
     <View style={s.header}>
       <View style={s.flex}>
-        <Text style={s.eyebrow}>FITNESSITY / JOUW TRAINING</Text>
+        <Text style={s.eyebrow}>
+          {t("FITNESSITY / JOUW TRAINING", "FITNESSITY / YOUR TRAINING")}
+        </Text>
         <Text accessibilityRole="header" style={s.pageTitle}>
           {title}
         </Text>
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Open profiel"
-        onPress={() => router.navigate('/profile')}
+        accessibilityLabel={t("Open profiel", "Open profile")}
+        onPress={() => router.navigate("/profile")}
         style={s.avatar}
       >
         <Text style={s.avatarText}>
-          {state.profile.name.trim().charAt(0).toUpperCase() || 'S'}
+          {state.profile.name.trim().charAt(0).toUpperCase() || "S"}
         </Text>
       </Pressable>
     </View>
@@ -369,7 +373,7 @@ export function Button({
         style,
       ]}
     >
-      {icon && <Icon name={icon} size={17} color={soft ? C.text : '#132012'} />}
+      {icon && <Icon name={icon} size={17} color={soft ? C.text : "#132012"} />}
       <Text
         style={[
           s.buttonText,
@@ -387,7 +391,7 @@ export function Field({
   label,
   style,
   ...props
-}: TextInputProps & { label: string; style?: TextInputProps['style'] }) {
+}: TextInputProps & { label: string; style?: TextInputProps["style"] }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={s.field}>
@@ -401,7 +405,7 @@ export function Field({
         style={[
           s.input,
           focused && s.inputFocused,
-          props.editable === false && { backgroundColor: '#273224' },
+          props.editable === false && { backgroundColor: "#273224" },
           style,
         ]}
         {...props}
@@ -420,6 +424,7 @@ export function Dialog({
   children: ReactNode;
   visible?: boolean;
 }) {
+  const { t } = useLanguage();
   return (
     <Modal
       visible={visible}
@@ -429,7 +434,7 @@ export function Dialog({
     >
       <SafeAreaView style={s.backdrop}>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={s.dialog}
         >
           <View style={s.row}>
@@ -437,7 +442,7 @@ export function Dialog({
               {title}
             </Text>
             <Pressable
-              accessibilityLabel="Sluiten"
+              accessibilityLabel={t("Sluiten", "Close")}
               accessibilityRole="button"
               onPress={onClose}
               style={s.close}
@@ -469,7 +474,7 @@ export function Select({
 }) {
   const [open, setOpen] = useState(false);
   const items = options.map((o) =>
-    typeof o === 'string' ? { label: o, value: o } : o
+    typeof o === "string" ? { label: o, value: o } : o,
   );
   return (
     <View style={s.field}>
@@ -517,7 +522,7 @@ export function Chips({
   return (
     <View style={s.wrap}>
       {values.map((o) => {
-        const item = typeof o === 'string' ? { value: o, label: o } : o;
+        const item = typeof o === "string" ? { value: o, label: o } : o;
         return (
           <Pressable
             accessibilityRole="button"
@@ -556,7 +561,7 @@ export function Stat({
     <Panel
       style={[
         s.stat,
-        fullWidth && { flexBasis: 'auto', flexGrow: 0, width: '100%' },
+        fullWidth && { flexBasis: "auto", flexGrow: 0, width: "100%" },
       ]}
     >
       <Text style={s.statLabel}>{label}</Text>
@@ -587,19 +592,20 @@ export function ProgressBar({
 }
 export function Preferences({
   id,
-  type = 'exercise',
+  type = "exercise",
 }: {
   id: string;
-  type?: 'exercise' | 'workout';
+  type?: "exercise" | "workout";
 }) {
   const { state, preference } = useFitnessity();
+  const { t } = useLanguage();
   const liked =
-    type === 'workout'
-      ? state.workoutPreferences[id] === 'like'
+    type === "workout"
+      ? state.workoutPreferences[id] === "like"
       : state.favorites.includes(id);
   const avoided =
-    type === 'workout'
-      ? state.workoutPreferences[id] === 'avoid'
+    type === "workout"
+      ? state.workoutPreferences[id] === "avoid"
       : state.avoidedExercises.includes(id);
   return (
     <View style={s.wrap}>
@@ -607,22 +613,24 @@ export function Preferences({
         soft
         selected={liked}
         icon="heart"
-        onPress={() => preference(id, type, 'like')}
+        onPress={() => preference(id, type, "like")}
         style={{ paddingHorizontal: 11, minHeight: 40 }}
       >
-        {type === 'workout' ? 'Fijne workout' : 'Fijn'}
+        {type === "workout"
+          ? t("Fijne workout", "Like workout")
+          : t("Fijn", "Like")}
       </Button>
       <Button
         soft
         selected={avoided}
         icon="avoid"
-        onPress={() => preference(id, type, 'avoid')}
+        onPress={() => preference(id, type, "avoid")}
         style={[
           { paddingHorizontal: 11, minHeight: 40 },
-          avoided && { backgroundColor: '#4a332c', borderColor: '#ad7e70' },
+          avoided && { backgroundColor: "#4a332c", borderColor: "#ad7e70" },
         ]}
       >
-        Liever niet
+        {t("Liever niet", "Avoid")}
       </Button>
     </View>
   );
@@ -640,6 +648,7 @@ export function Confirm({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <Dialog title={title} onClose={onClose}>
       <Text style={s.muted}>{description}</Text>
@@ -653,7 +662,7 @@ export function Confirm({
         {confirm}
       </Button>
       <Button soft onPress={onClose}>
-        Annuleren
+        {t("Annuleren", "Cancel")}
       </Button>
     </Dialog>
   );

@@ -16,7 +16,7 @@ export const fromKg = (weight: number, unit: string) =>
 export const numberValue = (value: string) =>
   value.trim() ? Number(value.replace(',', '.')) : NaN;
 export const defaultState = (): AppState => ({
-  profile: { name: 'Sporter', goal: 'Spieropbouw', kcal: 2400, unit: 'kg' },
+  profile: { name: 'Sporter', goal: 'Spieropbouw', kcal: 2400, unit: 'kg', language: 'nl' },
   favorites: [],
   avoidedExercises: [],
   workoutPreferences: {},

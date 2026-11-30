@@ -17,13 +17,14 @@ For a browser preview, press `w` in the Expo terminal or run `npm run web`. This
 
 ## Included
 
-- Dashboard with weekly totals and FIT PULSE recommendations.
-- All 42 original exercises, search and filters, favorites, alternatives, and custom exercises.
-- All 12 original workout templates, custom workouts, and saved exercise choices.
+- Fixed, non-scrolling home with direct shortcuts, weekly totals, and FIT PULSE recommendations in a dialog. Small screens use a compact layout; weekly totals remain available under Progress.
+- All 42 original exercises, visual muscle categories, combined equipment/movement/preference filters, bilingual search, favorites, alternatives, and custom exercises. Results are paginated six at a time.
+- All 12 original workout templates, visual training categories, equipment and estimated-duration filters, custom workouts, and saved exercise choices. Equipment filtering means the plan includes that equipment; duration is an estimate from the selected exercises, repetitions, sets, and rest.
 - Workout sessions with reps/seconds, kg/lbs, set logging, rest timers, resume, and completion history. Swapping or avoiding exercises preserves completed sets.
-- Progress chart and personal weight records.
-- Manual calorie/protein tracking and editable profile settings.
-- Local device storage for profile, preferences, meals, workouts, and the active session. Browser and phone data are separate; existing data from the original HTML app is not automatically imported. No backend or account is required.
+- Progress chart, personal weight records, and a configurable workout/minute/set goal since a chosen date. Three totals sit side by side and expand to show individual training details.
+- Manual calorie/protein/carbohydrate/fat tracking, six meal occasions, and an explicit meal time. Older meals keep their original values; previously unrecorded carbs and fat count as zero.
+- Multiple local accounts with separate profile information, preferences, goals, meals, workouts, active sessions, and Dutch/English language settings. Create, switch, clear, or delete a profile under Profile. Deletion requires confirmation and only affects the selected profile.
+- Local device storage only: these accounts do not use passwords, authenticate users, or sync across devices. Browser and phone data are separate; existing data from the original HTML app is not automatically imported. The previous native app's single profile is migrated automatically to the first local account. The original saved copy is removed only after the migrated collection has been saved successfully.
 
 ## Project structure
 
@@ -38,4 +39,4 @@ npm test
 npx expo export --platform all
 ```
 
-The tests cover workout planning, recommendations, unit conversion, input validation, session serialization, exercise swaps, and completion. Export checks JavaScript and Hermes bundles for Android, iOS, and web; it does not replace running the app on a physical device.
+The tests cover workout planning, recommendations, unit conversion, input validation, session serialization, exercise swaps, completion, combined library filters, goal calculations, nutrition validation, and account migration/isolation/deletion. Export checks JavaScript and Hermes bundles for Android, iOS, and web; it does not replace running the app on a physical device.

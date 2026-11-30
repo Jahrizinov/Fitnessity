@@ -1,10 +1,9 @@
-import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Alternatives } from '@/components/fitnessity/alternatives';
+import { useRef, useState } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alternatives } from "@/components/fitnessity/alternatives";
 import {
   Button,
   C,
-  Chips,
   Dialog,
   Field,
   Header,
@@ -14,13 +13,31 @@ import {
   Preferences,
   Select,
   s,
-} from '@/components/fitnessity/ui';
-import { exerciseTip, movementOf, movements, repUnit } from '@/data/catalog';
-import type { Exercise } from '@/data/types';
-import { useFitnessity } from '@/state/fitnessity';
-import { allExercises, numberValue, uid } from '@/state/workout';
+} from "@/components/fitnessity/ui";
+import { exerciseTip, movementOf, movements, repUnit } from "@/data/catalog";
+import type { Exercise } from "@/data/types";
+import { useFitnessity } from "@/state/fitnessity";
+import { useLanguage } from "@/state/language";
+import { allExercises, numberValue, uid } from "@/state/workout";
+import { filterExercises, type ExerciseFilters } from "./library-model";
+import { CategoryTile, LibraryPagination } from "./library-ui";
 
-const groups = ['Borst', 'Rug', 'Benen', 'Schouders', 'Armen', 'Buik'];
+const groups = ["Borst", "Rug", "Benen", "Schouders", "Armen", "Buik"];
+const emptyFilters: ExerciseFilters = {
+  query: "",
+  group: "",
+  equipment: "",
+  movement: "",
+  preference: "",
+};
+const groupCopy: Record<string, [string, string]> = {
+  Borst: ["Duwen & fly", "Press & fly"],
+  Rug: ["Trekken & roeien", "Pull & row"],
+  Benen: ["Squat, heupen & billen", "Squat, hips & glutes"],
+  Schouders: ["Duwen & heffen", "Press & raise"],
+  Armen: ["Biceps & triceps", "Biceps & triceps"],
+  Buik: ["Core & stabiliteit", "Core & stability"],
+};
 
 function ExerciseCard({
   exercise: ex,
@@ -30,75 +47,81 @@ function ExerciseCard({
   onAlternatives: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const { state } = useFitnessity();
+  const { state, preference } = useFitnessity();
+  const { t, label } = useLanguage();
   const avoided = state.avoidedExercises.includes(ex.id);
+  const liked = state.favorites.includes(ex.id);
   return (
-    <Panel
-      style={[
-        styles.card,
-        avoided && { borderTopColor: '#ad7e70', borderTopWidth: 2 },
-      ]}
-    >
+    <Panel style={[styles.card, avoided && { borderColor: "#ad7e70" }]}>
       <View style={s.row}>
         <View style={styles.symbol}>
           <Icon
-            name={ex.group === 'Buik' ? 'progress' : 'exercises'}
+            name={ex.group === "Buik" ? "progress" : "exercises"}
             color={C.lime}
           />
         </View>
-        <Text
-          style={[
-            s.small,
-            { flex: 1, textTransform: 'uppercase', letterSpacing: 1 },
-          ]}
-        >
-          {ex.group}
-        </Text>
-        {state.favorites.includes(ex.id) && (
-          <Icon name="heart" color={C.lime} size={17} />
-        )}
-      </View>
-      <Text style={styles.name}>{ex.name}</Text>
-      <Text style={s.small}>
-        {ex.equipment} ·{' '}
-        {movements[movementOf(ex)]?.label.split(' · ')[1] || 'Eigen oefening'}
-      </Text>
-      <View style={styles.prescription}>
-        <Text style={s.small}>
-          <Text style={styles.number}>{ex.sets}</Text> sets
-        </Text>
-        <Text style={s.small}>
-          <Text style={styles.number}>{ex.reps}</Text> {repUnit(ex)}
-        </Text>
-        <View style={[s.row, { marginLeft: 'auto', gap: 4 }]}>
-          <Icon name="clock" size={14} color={C.muted} />
-          <Text style={s.small}>{ex.rest}s rust</Text>
+        <View style={s.flex}>
+          <Text style={styles.name}>{ex.name}</Text>
+          <Text style={s.small}>
+            {label(ex.group)} · {label(ex.equipment)}
+          </Text>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            liked
+              ? t("Verwijder uit favorieten", "Remove from favourites")
+              : t("Voeg toe aan favorieten", "Add to favourites")
+          }
+          accessibilityState={{ selected: liked }}
+          onPress={() => preference(ex.id, "exercise", "like")}
+          style={styles.favorite}
+        >
+          <Icon name="heart" color={liked ? C.lime : C.muted} size={21} />
+        </Pressable>
       </View>
-      <Preferences id={ex.id} />
-      {avoided && (
-        <Text style={s.small}>Wordt overgeslagen in je workouts.</Text>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        onPress={() => setExpanded((v) => !v)}
-        style={[s.row, { minHeight: 40, justifyContent: 'space-between' }]}
-      >
-        <Text style={[s.small, { color: '#d5dfcf', fontWeight: '600' }]}>
-          Uitvoering & alternatieven
+      <View style={[s.row, { justifyContent: "space-between" }]}>
+        <Text style={s.small}>
+          {ex.sets} × {ex.reps} {repUnit(ex)} · {ex.rest}s {t("rust", "rest")}
         </Text>
-        <Text style={{ color: C.lime, fontSize: 20 }}>
-          {expanded ? '−' : '+'}
-        </Text>
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          accessibilityLabel={`${t("Details van", "Details for")} ${ex.name}`}
+          onPress={() => setExpanded((v) => !v)}
+          style={styles.details}
+        >
+          <Text style={styles.detailText}>
+            {t("Details", "Details")} {expanded ? "−" : "+"}
+          </Text>
+        </Pressable>
+      </View>
       {expanded && (
-        <>
-          <Text style={s.muted}>{exerciseTip(ex)}</Text>
+        <View
+          style={{
+            gap: 13,
+            borderTopWidth: 1,
+            borderTopColor: C.edge,
+            paddingTop: 12,
+          }}
+        >
+          <Text style={s.small}>
+            {label(movements[movementOf(ex)]?.label || "")}
+          </Text>
+          <Text style={s.muted}>{label(exerciseTip(ex))}</Text>
+          <Preferences id={ex.id} />
+          {avoided && (
+            <Text style={s.small}>
+              {t(
+                "Wordt overgeslagen in je workouts.",
+                "Skipped in your workouts.",
+              )}
+            </Text>
+          )}
           <Button soft icon="swap" onPress={onAlternatives}>
-            Bekijk alternatieven
+            {t("Bekijk alternatieven", "View alternatives")}
           </Button>
-        </>
+        </View>
       )}
     </Panel>
   );
@@ -106,13 +129,14 @@ function ExerciseCard({
 
 function NewExercise({ onClose }: { onClose: () => void }) {
   const { update, notice } = useFitnessity();
-  const [name, setName] = useState('');
-  const [group, setGroup] = useState('Borst');
-  const [movement, setMovement] = useState('');
-  const [equipment, setEquipment] = useState('Eigen gewicht');
-  const [sets, setSets] = useState('3');
-  const [reps, setReps] = useState('10');
-  const [rest, setRest] = useState('60');
+  const { t, label } = useLanguage();
+  const [name, setName] = useState("");
+  const [group, setGroup] = useState("Borst");
+  const [movement, setMovement] = useState("");
+  const [equipment, setEquipment] = useState("Eigen gewicht");
+  const [sets, setSets] = useState("3");
+  const [reps, setReps] = useState("10");
+  const [rest, setRest] = useState("60");
   function save() {
     const a = numberValue(sets),
       b = numberValue(reps),
@@ -129,7 +153,12 @@ function NewExercise({ onClose }: { onClose: () => void }) {
       c < 0 ||
       c > 600
     ) {
-      notice('Vul een naam, 1–10 sets, 1–100 reps en 0–600 sec rust in.');
+      notice(
+        t(
+          "Vul een naam, 1–10 sets, 1–100 reps en 0–600 sec rust in.",
+          "Enter a name, 1–10 sets, 1–100 reps and 0–600 seconds of rest.",
+        ),
+      );
       return;
     }
     update((prev) => ({
@@ -148,210 +177,256 @@ function NewExercise({ onClose }: { onClose: () => void }) {
         },
       ],
     }));
-    notice('Oefening opgeslagen.');
+    notice(t("Oefening opgeslagen.", "Exercise saved."));
     onClose();
   }
   return (
-    <Dialog title="Eigen oefening" onClose={onClose}>
+    <Dialog title={t("Eigen oefening", "Custom exercise")} onClose={onClose}>
       <Field
-        label="Naam"
+        label={t("Naam", "Name")}
         value={name}
         onChangeText={setName}
         maxLength={60}
-        placeholder="Bijv. Cable fly"
+        placeholder={t("Bijv. Cable fly", "E.g. cable fly")}
       />
       <Select
-        label="Spiergroep"
+        label={t("Spiergroep", "Muscle group")}
         value={group}
-        options={groups}
+        options={groups.map((value) => ({ value, label: label(value) }))}
         onChange={(value) => {
           setGroup(value);
-          setMovement('');
+          setMovement("");
         }}
       />
       <Select
-        label="Beweging (voor passende alternatieven)"
+        label={t("Beweging", "Movement")}
         value={movement}
         options={[
-          { value: '', label: 'Zelfde spiergroep' },
+          { value: "", label: t("Zelfde spiergroep", "Same muscle group") },
           ...Object.entries(movements)
             .filter(([, m]) => m.label.startsWith(group))
-            .map(([value, m]) => ({ value, label: m.label })),
+            .map(([value, m]) => ({ value, label: label(m.label) })),
         ]}
         onChange={setMovement}
       />
       <Select
-        label="Materiaal"
+        label={t("Materiaal", "Equipment")}
         value={equipment}
         options={[
-          'Eigen gewicht',
-          'Barbell',
-          'Dumbbells',
-          'Machine',
-          'Kabel',
-          'Weerstandsband',
-          'Optrekstang',
-        ]}
+          "Eigen gewicht",
+          "Barbell",
+          "Dumbbells",
+          "Machine",
+          "Kabel",
+          "Weerstandsband",
+          "Optrekstang",
+        ].map((value) => ({ value, label: label(value) }))}
         onChange={setEquipment}
       />
-      <Field
-        label="Sets"
-        keyboardType="number-pad"
-        value={sets}
-        onChangeText={setSets}
-      />
-      <Field
-        label="Reps"
-        keyboardType="number-pad"
-        value={reps}
-        onChangeText={setReps}
-      />
-      <Field
-        label="Rust (sec)"
-        keyboardType="number-pad"
-        value={rest}
-        onChangeText={setRest}
-      />
-      <Button onPress={save}>Oefening opslaan</Button>
+      <View style={[s.row, { alignItems: "flex-start" }]}>
+        <View style={s.flex}>
+          <Field
+            label="Sets"
+            keyboardType="number-pad"
+            value={sets}
+            onChangeText={setSets}
+          />
+        </View>
+        <View style={s.flex}>
+          <Field
+            label="Reps"
+            keyboardType="number-pad"
+            value={reps}
+            onChangeText={setReps}
+          />
+        </View>
+        <View style={s.flex}>
+          <Field
+            label={t("Rust (s)", "Rest (s)")}
+            keyboardType="number-pad"
+            value={rest}
+            onChangeText={setRest}
+          />
+        </View>
+      </View>
+      <Button onPress={save}>{t("Oefening opslaan", "Save exercise")}</Button>
     </Dialog>
   );
 }
 
 export default function ExercisesScreen() {
   const { state } = useFitnessity();
-  const [query, setQuery] = useState('');
-  const [group, setGroup] = useState('');
-  const [equipment, setEquipment] = useState('');
-  const [preference, setPreference] = useState('');
+  const { t, label } = useLanguage();
+  const [filters, setFilters] = useState<ExerciseFilters>(emptyFilters);
+  const [browse, setBrowse] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [create, setCreate] = useState(false);
   const [alternative, setAlternative] = useState<Exercise | null>(null);
+  const [page, setPage] = useState(0);
+  const listRef = useRef<FlatList<Exercise>>(null);
   const exercises = allExercises(state);
-  const list = exercises.filter(
-    (ex) =>
-      (!query ||
-        `${ex.name} ${ex.group} ${ex.equipment} ${movements[movementOf(ex)]?.label || ''}`
-          .toLowerCase()
-          .includes(query.trim().toLowerCase())) &&
-      (!group || ex.group === group) &&
-      (!equipment || ex.equipment === equipment) &&
-      (!preference ||
-        (preference === 'like'
-          ? state.favorites
-          : state.avoidedExercises
-        ).includes(ex.id))
+  const filtered = filterExercises(state, exercises, filters);
+  const resultMode = browse || Object.values(filters).some((v) => v.trim());
+  const currentPage = Math.min(
+    page,
+    Math.max(0, Math.ceil(filtered.length / 6) - 1),
   );
-  const reset = () => {
-    setQuery('');
-    setGroup('');
-    setEquipment('');
-    setPreference('');
-  };
+  const visible = resultMode
+    ? filtered.slice(currentPage * 6, currentPage * 6 + 6)
+    : [];
+  const filterCount = [
+    filters.group,
+    filters.equipment,
+    filters.movement,
+    filters.preference,
+  ].filter(Boolean).length;
+  function change<K extends keyof ExerciseFilters>(
+    key: K,
+    value: ExerciseFilters[K],
+  ) {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+    setPage(0);
+  }
+  function reset() {
+    setFilters(emptyFilters);
+    setBrowse(false);
+    setPage(0);
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }
+  function changePage(next: number) {
+    setPage(next);
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }
+  const summary = [
+    filters.group && label(filters.group),
+    filters.equipment && label(filters.equipment),
+    filters.movement && label(movements[filters.movement]?.label || ""),
+    filters.preference === "like"
+      ? t("Favorieten", "Favourites")
+      : filters.preference === "avoid"
+        ? t("Liever niet", "Avoided")
+        : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <>
       <FlatList
+        ref={listRef}
         style={s.flex}
-        contentContainerStyle={s.content}
-        data={list}
+        contentContainerStyle={[s.content, { gap: 12 }]}
+        data={visible}
         keyExtractor={(ex) => ex.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         initialNumToRender={6}
         ListHeaderComponent={
-          <View style={{ gap: 24 }}>
-            <Header title="Oefeningen" />
-            <View style={{ gap: 10 }}>
-              <Text style={s.eyebrow}>BOUW JOUW TRAINING</Text>
+          <View style={{ gap: resultMode ? 12 : 18, marginBottom: 4 }}>
+            <Header title={t("Oefeningen", "Exercises")} />
+            {!resultMode && (
               <Heading
-                title="Vind jouw beweging."
-                description="Ontdek oefeningen, bekijk de uitvoering en vind een alternatief dat bij je past."
+                title={t("Wat wil je trainen?", "What will you train?")}
+                description={t(
+                  "Kies je focus. Vind een beweging die bij je past.",
+                  "Choose your focus. Find a movement that suits you.",
+                )}
               />
+            )}
+            <Field
+              label={t("Zoek een oefening", "Search exercises")}
+              value={filters.query}
+              onChangeText={(v) => change("query", v)}
+              placeholder={t(
+                "Naam, spiergroep of materiaal",
+                "Name, muscle group or equipment",
+              )}
+              autoCorrect={false}
+            />
+            <View style={s.row}>
               <Button
-                onPress={() => setCreate(true)}
-                style={{ alignSelf: 'flex-start' }}
+                soft
+                selected={filters.preference === "like"}
+                icon="heart"
+                style={s.flex}
+                onPress={() =>
+                  change(
+                    "preference",
+                    filters.preference === "like" ? "" : "like",
+                  )
+                }
               >
-                + Eigen oefening
+                {t("Favorieten", "Favourites")} ({state.favorites.length})
+              </Button>
+              <Button
+                soft
+                selected={filterCount > 0}
+                onPress={() => setFilterOpen(true)}
+              >
+                {t("Filters", "Filters")}
+                {filterCount ? ` (${filterCount})` : ""} ⌄
               </Button>
             </View>
-            <View style={{ gap: 12 }}>
-              <Panel>
-                <Text style={s.body}>
-                  <Text
-                    style={{ color: C.lime, fontWeight: '900', fontSize: 24 }}
-                  >
-                    {exercises.length}
-                  </Text>{' '}
-                  oefeningen om uit te kiezen
+            {!resultMode ? (
+              <>
+                <Text style={s.eyebrow}>
+                  {t("ONTDEK PER SPIERGROEP", "BROWSE BY MUSCLE GROUP")}
                 </Text>
-              </Panel>
-              <View style={s.grid}>
-                <Button
-                  soft
-                  selected={preference === 'like'}
-                  onPress={() =>
-                    setPreference((v) => (v === 'like' ? '' : 'like'))
-                  }
-                  style={s.flex}
-                >
-                  ♡ {state.favorites.length} favorieten
+                <View style={[s.grid, { gap: 10 }]}>
+                  {groups.map((group) => (
+                    <CategoryTile
+                      key={group}
+                      title={label(group)}
+                      description={t(...groupCopy[group])}
+                      count={
+                        exercises.filter((ex) => ex.group === group).length
+                      }
+                      icon={group === "Buik" ? "progress" : "exercises"}
+                      onPress={() => change("group", group)}
+                    />
+                  ))}
+                </View>
+                <Button soft onPress={() => setBrowse(true)}>
+                  {t("Bekijk alle oefeningen", "Browse all exercises")} (
+                  {exercises.length}) →
                 </Button>
-                <Button
-                  soft
-                  selected={preference === 'avoid'}
-                  onPress={() =>
-                    setPreference((v) => (v === 'avoid' ? '' : 'avoid'))
-                  }
-                  style={s.flex}
-                >
-                  ⊘ {state.avoidedExercises.length} overslaan
+                <Button onPress={() => setCreate(true)}>
+                  + {t("Eigen oefening", "Custom exercise")}
                 </Button>
-              </View>
-            </View>
-            <Panel>
-              <Field
-                label="Zoek een oefening"
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Bijv. squat, dumbbell of biceps"
-                autoCorrect={false}
-              />
-              <Select
-                label="Materiaal"
-                value={equipment}
-                options={[
-                  { value: '', label: 'Alle materialen' },
-                  ...new Set(exercises.map((ex) => ex.equipment)),
-                ]}
-                onChange={setEquipment}
-              />
-              <Select
-                label="Jouw selectie"
-                value={preference}
-                options={[
-                  { value: '', label: 'Alle oefeningen' },
-                  { value: 'like', label: 'Favorieten' },
-                  { value: 'avoid', label: 'Liever niet' },
-                ]}
-                onChange={setPreference}
-              />
-            </Panel>
-            <Chips
-              value={group}
-              onChange={setGroup}
-              values={['', ...groups].map((g) => ({
-                value: g,
-                label: `${g || 'Alle spiergroepen'}  ${exercises.filter((ex) => !g || ex.group === g).length}`,
-              }))}
-            />
-            <View style={[s.row, { justifyContent: 'space-between' }]}>
-              <Text accessibilityLiveRegion="polite" style={s.small}>
-                {list.length} van {exercises.length} oefeningen
-              </Text>
-              {query || group || equipment || preference ? (
-                <Button soft onPress={reset}>
-                  Filters wissen
-                </Button>
-              ) : null}
-            </View>
+              </>
+            ) : (
+              <>
+                <View style={[s.row, { justifyContent: "space-between" }]}>
+                  <Button soft onPress={reset}>
+                    ← {t("Overzicht", "Overview")}
+                  </Button>
+                  <Button soft onPress={() => setCreate(true)}>
+                    + {t("Toevoegen", "Add")}
+                  </Button>
+                </View>
+                <View>
+                  <Text style={s.h3}>
+                    {filters.group
+                      ? label(filters.group)
+                      : t("Jouw selectie", "Your selection")}
+                  </Text>
+                  {summary ? <Text style={s.small}>{summary}</Text> : null}
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={[s.small, { marginTop: 3 }]}
+                  >
+                    {filtered.length} {t("oefeningen", "exercises")}
+                    {filtered.length
+                      ? ` · ${currentPage * 6 + 1}–${Math.min((currentPage + 1) * 6, filtered.length)}`
+                      : ""}
+                  </Text>
+                </View>
+                <LibraryPagination
+                  page={currentPage}
+                  total={filtered.length}
+                  onChange={changePage}
+                />
+              </>
+            )}
           </View>
         }
         renderItem={({ item }) => (
@@ -361,17 +436,96 @@ export default function ExercisesScreen() {
           />
         )}
         ListEmptyComponent={
-          <Panel>
-            <Heading
-              title="Geen oefeningen gevonden"
-              description="Probeer een andere zoekterm of maak je filters wat ruimer."
+          resultMode ? (
+            <Panel>
+              <Heading
+                title={t("Geen oefeningen gevonden", "No exercises found")}
+                description={t(
+                  "Kies ander materiaal of maak je filters wat ruimer.",
+                  "Try different equipment or broaden your filters.",
+                )}
+              />
+              <Button soft onPress={reset}>
+                {t("Filters wissen", "Clear filters")}
+              </Button>
+            </Panel>
+          ) : undefined
+        }
+        ListFooterComponent={
+          resultMode && filtered.length > 0 ? (
+            <LibraryPagination
+              page={currentPage}
+              total={filtered.length}
+              onChange={changePage}
             />
-            <Button soft onPress={reset}>
-              Alle oefeningen bekijken
-            </Button>
-          </Panel>
+          ) : undefined
         }
       />
+      {filterOpen && (
+        <Dialog
+          title={t("Verfijn je oefeningen", "Refine your exercises")}
+          onClose={() => setFilterOpen(false)}
+        >
+          <Select
+            label={t("Spiergroep", "Muscle group")}
+            value={filters.group}
+            options={[
+              { value: "", label: t("Alle spiergroepen", "All muscle groups") },
+              ...groups.map((value) => ({ value, label: label(value) })),
+            ]}
+            onChange={(v) => {
+              change("group", v);
+              change("movement", "");
+            }}
+          />
+          <Select
+            label={t("Materiaal", "Equipment")}
+            value={filters.equipment}
+            options={[
+              { value: "", label: t("Alle materialen", "All equipment") },
+              ...[...new Set(exercises.map((ex) => ex.equipment))].map(
+                (value) => ({ value, label: label(value) }),
+              ),
+            ]}
+            onChange={(v) => change("equipment", v)}
+          />
+          <Select
+            label={t("Soort beweging", "Movement pattern")}
+            value={filters.movement}
+            options={[
+              { value: "", label: t("Alle bewegingen", "All movements") },
+              ...Object.entries(movements)
+                .filter(
+                  ([, m]) =>
+                    !filters.group || m.label.startsWith(filters.group),
+                )
+                .map(([value, m]) => ({ value, label: label(m.label) })),
+            ]}
+            onChange={(v) => change("movement", v)}
+          />
+          <Select
+            label={t("Jouw voorkeur", "Your preference")}
+            value={filters.preference}
+            options={[
+              { value: "", label: t("Alle oefeningen", "All exercises") },
+              { value: "like", label: t("Favorieten", "Favourites") },
+              { value: "avoid", label: t("Liever niet", "Avoided") },
+            ]}
+            onChange={(v) => change("preference", v)}
+          />
+          <Button
+            onPress={() => {
+              setBrowse(true);
+              setFilterOpen(false);
+            }}
+          >
+            {t("Toon", "Show")} {filtered.length} {t("oefeningen", "exercises")}
+          </Button>
+          <Button soft onPress={reset}>
+            {t("Filters wissen", "Clear filters")}
+          </Button>
+        </Dialog>
+      )}
       {create && <NewExercise onClose={() => setCreate(false)} />}
       {alternative && (
         <Alternatives
@@ -383,24 +537,22 @@ export default function ExercisesScreen() {
   );
 }
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#191e19', padding: 22, gap: 12 },
+  card: { backgroundColor: "#191f1b", borderRadius: 14, padding: 14, gap: 7 },
   symbol: {
-    width: 38,
-    height: 38,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#c3ff4d0d',
+    width: 39,
+    height: 39,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#c3ff4d0d",
   },
-  name: { color: C.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.4 },
-  prescription: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: C.edge,
-    paddingVertical: 12,
+  name: { color: C.text, fontSize: 16, fontWeight: "800" },
+  favorite: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  number: { fontSize: 16, color: C.text, fontWeight: '700' },
+  details: { minHeight: 44, paddingHorizontal: 8, justifyContent: "center" },
+  detailText: { color: C.lime, fontWeight: "700", fontSize: 12 },
 });
