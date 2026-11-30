@@ -30,7 +30,8 @@
         {
           "backgroundColor": "#101211"
         }
-      ]
+      ],
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true,
